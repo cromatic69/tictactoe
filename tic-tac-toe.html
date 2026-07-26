@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tic Tac Toe — Slate & Chalk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --slate: #232b32;
+    --slate-deep: #1a2126;
+    --chalk: #edeae1;
+    --chalk-dim: #a9b0af;
+    --amber: #e8a13d;
+    --teal: #4fb8ae;
+    --line: rgba(237,234,225,0.16);
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 20% 15%, rgba(237,234,225,0.05), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(79,184,174,0.06), transparent 50%),
+      var(--slate-deep);
+    color: var(--chalk);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+
+  /* ---------- Header ---------- */
+  .title-block {
+    text-align: center;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+    margin: 0 0 6px;
+  }
+
+  h1 {
+    font-family: 'Caveat', cursive;
+    font-weight: 700;
+    font-size: 52px;
+    margin: 0;
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+
+  h1 span.x { color: var(--amber); }
+  h1 span.o { color: var(--teal); }
+
+  /* ---------- Scoreboard (chalkboard tally) ---------- */
+  .scoreboard {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .score-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+    transition: border-color .25s ease, background .25s ease;
+  }
+
+  .score-card.active {
+    border-color: currentColor;
+    background: rgba(255,255,255,0.06);
+  }
+
+  .score-card .label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .score-card.x { color: var(--amber); }
+  .score-card.o { color: var(--teal); }
+  .score-card.draw { color: var(--chalk-dim); }
+
+  .score-card .value {
+    font-family: 'Caveat', cursive;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--chalk);
+  }
+
+  /* ---------- Status line ---------- */
+  .status {
+    font-size: 15px;
+    color: var(--chalk-dim);
+    min-height: 22px;
+    text-align: center;
+  }
+
+  .status strong.x { color: var(--amber); }
+  .status strong.o { color: var(--teal); }
+
+  /* ---------- Board ---------- */
+  .board-wrap {
+    position: relative;
+    width: min(88vw, 360px);
+    aspect-ratio: 1;
+  }
+
+  .board {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    background: var(--slate);
+    border-radius: var(--radius);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,0.03),
+      0 20px 40px -18px rgba(0,0,0,0.6);
+    overflow: hidden;
+  }
+
+  .cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* chalk grid lines drawn only where needed */
+  .cell:nth-child(1), .cell:nth-child(2), .cell:nth-child(3) { border-bottom: 1px solid var(--line); }
+  .cell:nth-child(7), .cell:nth-child(8), .cell:nth-child(9) { border-top: none; }
+  .cell:nth-child(4), .cell:nth-child(5), .cell:nth-child(6) { border-bottom: 1px solid var(--line); }
+  .cell:nth-child(1), .cell:nth-child(4), .cell:nth-child(7) { border-right: 1px solid var(--line); }
+  .cell:nth-child(3), .cell:nth-child(6), .cell:nth-child(9) { border-left: none; }
+  .cell:nth-child(2), .cell:nth-child(5), .cell:nth-child(8) { border-right: 1px solid var(--line); }
+
+  .cell:hover:not(.filled):not(.locked) {
+    background: rgba(255,255,255,0.035);
+  }
+
+  .cell:focus-visible {
+    outline: 2px solid var(--chalk);
+    outline-offset: -4px;
+  }
+
+  .cell svg {
+    width: 46%;
+    height: 46%;
+    overflow: visible;
+  }
+
+  .cell .mark-path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 9;
+  }
+
+  .cell.x .mark-path { stroke: var(--amber); }
+  .cell.o .mark-path { stroke: var(--teal); }
+
+  .cell.win {
+    background: rgba(237,234,225,0.05);
+  }
+
+  /* draw-on animation for marks, like chalk being sketched */
+  @keyframes draw {
+    to { stroke-dashoffset: 0; }
+  }
+
+  .cell.x .mark-path,
+  .cell.o .mark-path {
+    stroke-dasharray: 140;
+    stroke-dashoffset: 140;
+    animation: draw 0.32s ease forwards;
+  }
+
+  /* the O path's circumference (~239 units) is much longer than the X's
+     lines (~79 units), so it needs its own, larger dash length or the
+     circle never fully closes */
+  .cell.o .mark-path {
+    stroke-dasharray: 240;
+    stroke-dashoffset: 240;
+    animation-duration: 0.4s;
+  }
+
+  /* winning strike-through line */
+  .win-line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .win-line path {
+    fill: none;
+    stroke: var(--chalk);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 420;
+    stroke-dashoffset: 420;
+    animation: draw-line 0.5s ease forwards;
+    animation-delay: 0.15s;
+  }
+
+  @keyframes draw-line {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* ---------- Controls ---------- */
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+
+  button.action {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--chalk);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: background .2s ease, transform .12s ease, border-color .2s ease;
+  }
+
+  button.action:hover {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.25);
+  }
+
+  button.action:active {
+    transform: scale(0.96);
+  }
+
+  button.action.primary {
+    background: var(--chalk);
+    color: var(--slate-deep);
+    border-color: var(--chalk);
+    font-weight: 600;
+  }
+
+  button.action.primary:hover {
+    background: #ffffff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell.x .mark-path, .cell.o .mark-path, .win-line path {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <div class="title-block">
+    <p class="eyebrow">Best of endless</p>
+    <h1><span class="x">X</span>&nbsp;/&nbsp;<span class="o">O</span> — Slate &amp; Chalk</h1>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-card x" id="cardX">
+      <span class="label">Player X</span>
+      <span class="value" id="scoreX">0</span>
+    </div>
+    <div class="score-card draw" id="cardDraw">
+      <span class="label">Draws</span>
+      <span class="value" id="scoreDraw">0</span>
+    </div>
+    <div class="score-card o" id="cardO">
+      <span class="label">Player O</span>
+      <span class="value" id="scoreO">0</span>
+    </div>
+  </div>
+
+  <p class="status" id="status">Player <strong class="x">X</strong> to move</p>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="Tic tac toe board"></div>
+  </div>
+
+  <div class="controls">
+    <button class="action" id="resetScores">Reset scores</button>
+    <button class="action primary" id="newRound">New round</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreDrawEl = document.getElementById('scoreDraw');
+  const cardX = document.getElementById('cardX');
+  const cardO = document.getElementById('cardO');
+  const newRoundBtn = document.getElementById('newRound');
+  const resetScoresBtn = document.getElementById('resetScores');
+
+  const WIN_LINES = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  // percentage centers of each cell, for drawing the win line (0-100 space)
+  const CENTERS = [
+    [16.6,16.6],[50,16.6],[83.3,16.6],
+    [16.6,50],[50,50],[83.3,50],
+    [16.6,83.3],[50,83.3],[83.3,83.3]
+  ];
+
+  let cells = Array(9).fill(null);
+  let current = 'X';
+  let locked = false;
+  let scores = { X: 0, O: 0, Draw: 0 };
+
+  function xIcon(){
+    return `<svg viewBox="0 0 100 100"><path class="mark-path" d="M22 22 L78 78"/><path class="mark-path" d="M78 22 L22 78"/></svg>`;
+  }
+  function oIcon(){
+    return `<svg viewBox="0 0 100 100"><path class="mark-path" d="M50 12 A38 38 0 1 1 49.9 12"/></svg>`;
+  }
+
+  function buildBoard(){
+    boardEl.innerHTML = '';
+    for(let i=0;i<9;i++){
+      const btn = document.createElement('button');
+      btn.className = 'cell';
+      btn.setAttribute('role','gridcell');
+      btn.setAttribute('aria-label', 'Cell ' + (i+1));
+      btn.dataset.index = i;
+      btn.addEventListener('click', () => handleMove(i));
+      boardEl.appendChild(btn);
+    }
+  }
+
+  function handleMove(i){
+    if (locked || cells[i]) return;
+    cells[i] = current;
+    const cellEl = boardEl.children[i];
+    cellEl.classList.add('filled', current.toLowerCase());
+    cellEl.innerHTML = current === 'X' ? xIcon() : oIcon();
+
+    const win = checkWin();
+    if (win){
+      locked = true;
+      highlightWin(win);
+      scores[current]++;
+      updateScores();
+      statusEl.innerHTML = `Player <strong class="${current.toLowerCase()}">${current}</strong> takes the round`;
+      setActiveCard(current);
+      return;
+    }
+
+    if (cells.every(c => c)){
+      locked = true;
+      scores.Draw++;
+      updateScores();
+      statusEl.textContent = 'Stalemate — the board is full';
+      setActiveCard(null);
+      return;
+    }
+
+    current = current === 'X' ? 'O' : 'X';
+    statusEl.innerHTML = `Player <strong class="${current.toLowerCase()}">${current}</strong> to move`;
+    setActiveCard(current);
+  }
+
+  function checkWin(){
+    for (const line of WIN_LINES){
+      const [a,b,c] = line;
+      if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) return line;
+    }
+    return null;
+  }
+
+  function highlightWin(line){
+    line.forEach(i => boardEl.children[i].classList.add('win'));
+    line.forEach(i => boardEl.children[i].classList.add('locked'));
+    boardEl.querySelectorAll('.cell').forEach(c => c.classList.add('locked'));
+
+    const [a,,c] = line;
+    const [x1,y1] = CENTERS[a];
+    const [x2,y2] = CENTERS[c];
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.classList.add('win-line');
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
+    path.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.appendChild(path);
+    document.querySelector('.board-wrap').appendChild(svg);
+  }
+
+  function updateScores(){
+    scoreXEl.textContent = scores.X;
+    scoreOEl.textContent = scores.O;
+    scoreDrawEl.textContent = scores.Draw;
+  }
+
+  function setActiveCard(who){
+    cardX.classList.toggle('active', who === 'X');
+    cardO.classList.toggle('active', who === 'O');
+  }
+
+  function newRound(){
+    cells = Array(9).fill(null);
+    current = 'X';
+    locked = false;
+    document.querySelectorAll('.win-line').forEach(el => el.remove());
+    buildBoard();
+    statusEl.innerHTML = `Player <strong class="x">X</strong> to move`;
+    setActiveCard('X');
+  }
+
+  function resetAll(){
+    scores = { X: 0, O: 0, Draw: 0 };
+    updateScores();
+    newRound();
+  }
+
+  newRoundBtn.addEventListener('click', newRound);
+  resetScoresBtn.addEventListener('click', resetAll);
+
+  buildBoard();
+  setActiveCard('X');
+})();
+</script>
+
+</body>
+</html>~
